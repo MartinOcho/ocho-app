@@ -187,6 +187,7 @@ class ActivityAggregationService {
         gradient: post.gradient || undefined,
         likes: post._count.likes,
         comments: post._count.comments,
+        shares: post._count.shares,
         isLiked: post.likes.length > 0,
         isBookmarked: post.bookmarks.length > 0,
       };
@@ -279,6 +280,7 @@ class ActivityAggregationService {
         gradient: postData.gradient || undefined,
         likes: postData._count.likes,
         comments: postData._count.comments,
+        shares: postData._count.shares,
         isLiked: postData.likes.length > 0,
         isBookmarked: postData.bookmarks.length > 0,
       };
@@ -462,6 +464,7 @@ class ActivityAggregationService {
         gradient: postData.gradient || undefined,
         likes: postData._count.likes,
         comments: postData._count.comments,
+        shares: postData._count.shares,
         isLiked: postData.likes.length > 0,
         isBookmarked: postData.bookmarks.length > 0,
       };

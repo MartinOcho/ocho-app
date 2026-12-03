@@ -69,6 +69,8 @@ import {
   getPostsForYou,
   getFollowingPosts,
   getBookmarkedPosts,
+  createPostShare,
+  createProfileShare,
   createPost,
   getUserPosts,
   createSession,
@@ -507,12 +509,14 @@ app.get("/api/posts/for-you", getPostsForYou);
 app.get("/api/posts/following", getFollowingPosts);
 app.get("/api/posts/bookmarks", getBookmarkedPosts);
 app.get("/api/posts/user/:userId", getUserPosts);
+app.post("/api/users/:userId/shares", createProfileShare);
 
 
 
 // Routes paramétrées (après les routes spécifiques)
 app.get("/api/posts/:postId", getPost);
 app.delete("/api/posts/:postId", deletePost);
+app.post("/api/posts/:postId/shares", createPostShare);
 app.post("/api/posts/:postId/like", toggleLike);
 app.post("/api/posts/:postId/bookmark", toggleBookmark);
 app.get("/api/posts/:postId/comments", getComments);

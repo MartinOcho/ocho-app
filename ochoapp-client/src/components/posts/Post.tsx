@@ -43,13 +43,11 @@ import Verified from "../Verified";
 import { useProgress } from "@/context/ProgressContext";
 import kyInstance from "@/lib/ky";
 import { useTranslation } from "@/context/LanguageContext";
-
-import { Share2 } from "lucide-react";
-import { toast } from "../ui/use-toast";
 import AppLogo from "../AppLogo";
 import Link from "next/link";
 import { usePostModal } from "@/context/PostModalContext";
 import { createPortal } from "react-dom";
+import ShareButton from "./ShareButton";
 
 interface PostProps {
   post: PostData;
@@ -141,26 +139,6 @@ export default function Post({ post, autoOpenComments = false }: PostProps) {
 
   const verifiedCheck = isVerified ? <Verified type={verifiedType} /> : null;
 
-  const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/posts/${post.id}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `OchoApp - ${t("usersPost", { name: post.user.displayName })}`,
-          text: post.content.slice(0, 100),
-          url: shareUrl,
-        });
-      } catch (err) {
-        console.error("Error sharing:", err);
-      }
-    } else {
-      await navigator.clipboard.writeText(shareUrl);
-      toast({
-        description: t("linkCopied"),
-      });
-    }
-  };
-
   if (!user.id) {
     return (
       <DisconnectedPost
@@ -234,14 +212,6 @@ export default function Post({ post, autoOpenComments = false }: PostProps) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleShare}
-            className="text-muted-foreground cursor-pointer"
-          >
-            <Share2 size={20} />
-          </Button>
           {post.user.id === user.id && (
             <PostMoreButton
               post={post}
@@ -339,6 +309,14 @@ export default function Post({ post, autoOpenComments = false }: PostProps) {
                       closeCarousel();
                     }}
                   />
+                  {post.visibility === "PUBLIC" && (
+                    <ShareButton
+                      postId={post.id}
+                      initialCount={post._count.shares}
+                      content={post.content}
+                      authorDisplayName={post.user.displayName}
+                    />
+                  )}
                 </div>
                 <CommentPolicyNotice
                   policy={post.commentPolicy}
@@ -383,6 +361,14 @@ export default function Post({ post, autoOpenComments = false }: PostProps) {
               }
             }}
           />
+          {post.visibility === "PUBLIC" && (
+            <ShareButton
+              postId={post.id}
+              initialCount={post._count.shares}
+              content={post.content}
+              authorDisplayName={post.user.displayName}
+            />
+          )}
         </div>
         <BookmarkButton
           postId={post.id}
@@ -445,16 +431,6 @@ function DisconnectedPost({
   const { viewUserSProfile } = t();
   const isOpen = pathname.startsWith(`/posts/${post.id}`);
 
-  const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/posts/${post.id}`;
-    if (navigator.share) {
-      await navigator.share({ title: "OchoApp", url: shareUrl });
-    } else {
-      await navigator.clipboard.writeText(shareUrl);
-      toast({ description: t("linkCopied") });
-    }
-  };
-
   return (
     <div className={cn(isOpen && "flex flex-col items-center gap-4", "w-full")}>
       {isOpen && (
@@ -504,14 +480,15 @@ function DisconnectedPost({
               </div>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleShare}
-            className="text-muted-foreground cursor-pointer"
-          >
-            <Share2 size={20} />
-          </Button>
+          {post.visibility === "PUBLIC" && (
+            <ShareButton
+              postId={post.id}
+              initialCount={post._count.shares}
+              content={post.content}
+              authorDisplayName={post.user.displayName}
+              className="text-muted-foreground"
+            />
+          )}
         </header>
         <div className={cn("flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5")}>
           {!!post.content && (
@@ -1013,7 +990,7 @@ export function CommentButton({
       ) : (
         <MessageCircle className="size-5" />
       )}
-      <span>
+      <span className="max-sm:hidden">
         {comments > 0
           ? `${comments} ${comments > 1 ? commentsText : commentText}`
           : commentText}

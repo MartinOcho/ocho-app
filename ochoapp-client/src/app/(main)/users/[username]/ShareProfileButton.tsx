@@ -1,8 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Share2 } from "lucide-react";import { useTranslation } from "@/context/LanguageContext";
+import { Share2 } from "lucide-react";
+import { useTranslation } from "@/context/LanguageContext";
 import { toast } from "@/components/ui/use-toast";
+import kyInstance from "@/lib/ky";
 
 interface ShareProfileButtonProps {
   username: string;
@@ -16,21 +18,30 @@ export default function ShareProfileButton({
   const { t } = useTranslation();
 
   const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/users/${username}`;
-    if (navigator.share) {
-      try {
+    try {
+      const { shareId } = await kyInstance
+        .post(`/api/users/username/${encodeURIComponent(username)}/shares`)
+        .json<{ shareId: string }>();
+      const shareUrl = `${window.location.origin}/share/${encodeURIComponent(shareId)}`;
+
+      if (navigator.share) {
         await navigator.share({
           title: `OchoApp - ${displayName}`,
           text: `Découvrez le profil de ${displayName} (@${username}) sur OchoApp`,
           url: shareUrl,
         });
-      } catch (err) {
-        console.error("Error sharing:", err);
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({
+          description: t().linkCopied,
+        });
       }
-    } else {
-      await navigator.clipboard.writeText(shareUrl);
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      console.error(error);
       toast({
-        description: t().linkCopied,
+        variant: "destructive",
+        description: t().somethingWentWrong,
       });
     }
   };

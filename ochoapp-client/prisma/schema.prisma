@@ -25,6 +25,11 @@ enum MessagingPrivacy {
   NO_ONE
 }
 
+enum ShareContentType {
+  POST
+  PROFILE
+}
+
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -56,6 +61,7 @@ model User {
   comments             Comment[]
   commentLikes         CommentLike[]
   bookmarks            Bookmark[]
+  profileShares        Share[]        @relation("SharedProfile")
   receivedNotification Notification[] @relation("Recipient")
   issuedNotification   Notification[] @relation("Issuer")
 
@@ -382,6 +388,7 @@ model Post {
   likes               Like[]
   comments            Comment[]
   bookmarks           Bookmark[]
+  shares              Share[]
   linkedNotifications Notification[]
   visibility          Visibility     @default(PUBLIC)
   commentPolicy       CommentPolicy  @default(EVERYONE)
@@ -392,6 +399,20 @@ model Post {
   relevance      PostUserScore[]
 
   @@map("posts")
+}
+
+model Share {
+  id          String           @id @default(cuid())
+  contentType ShareContentType
+  postId      String?
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  profileId   String?
+  profile     User?            @relation("SharedProfile", fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@index([contentType, postId, createdAt])
+  @@index([contentType, profileId, createdAt])
+  @@map("shares")
 }
 
 model PostUserScore {

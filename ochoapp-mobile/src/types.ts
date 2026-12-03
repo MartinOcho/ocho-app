@@ -80,6 +80,7 @@ export interface Post {
   gradient?: number;
   likes: number;
   comments: number;
+  shares: number;
   isLiked: boolean;
   isBookmarked: boolean;
 }
@@ -327,6 +328,7 @@ export function getPostDataIncludes(
       select: {
         likes: true,
         comments: true,
+        shares: true,
       },
     },
   } satisfies Prisma.PostInclude;

@@ -49,6 +49,7 @@ export function formatPost(post: PostData, userId: string): Post {
     gradient: post.gradient || undefined,
     likes: post._count?.likes || 0,
     comments: post._count?.comments || 0,
+    shares: post._count?.shares || 0,
     isLiked: post.likes?.some((like: any) => like.userId === userId) || false,
     isBookmarked:
       post.bookmarks?.some((bookmark: any) => bookmark.userId === userId) ||

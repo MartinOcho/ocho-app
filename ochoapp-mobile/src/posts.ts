@@ -203,6 +203,7 @@ export async function getPost(req: Request, res: Response) {
     const id: string = post.id;
     const likes = post._count.likes;
     const comments = post._count.comments;
+    const shares = post._count.shares;
     const isLiked = userId ? post.likes.length > 0 : false;
     const isBookmarked = userId ? post.bookmarks.length > 0 : false;
 
@@ -215,6 +216,7 @@ export async function getPost(req: Request, res: Response) {
       gradient,
       likes,
       comments,
+      shares,
       isLiked,
       isBookmarked,
     };
@@ -228,6 +230,40 @@ export async function getPost(req: Request, res: Response) {
     return res.json({
       success: false,
       message: "Erreur lors de la récupération du post",
+    });
+  }
+}
+
+export async function createPostShare(req: Request, res: Response) {
+  const { postId } = <{ postId: string }>req.params;
+  try {
+    const post = await prisma.post.findFirst({
+      where: { id: postId, visibility: "PUBLIC" },
+      select: { id: true },
+    });
+
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: "Post not found",
+        name: "not_found",
+      });
+    }
+
+    const share = await prisma.share.create({
+      data: { contentType: "POST", postId: post.id },
+      select: { id: true },
+    });
+
+    return res.json({
+      success: true,
+      data: { shareId: share.id },
+    });
+  } catch (error) {
+    console.error("Error creating post share:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to create share",
     });
   }
 }
@@ -493,6 +529,7 @@ export async function getPostsForYou(req: Request, res: Response) {
             gradient: post.gradient || undefined,
             likes: post._count.likes,
             comments: post._count.comments,
+            shares: post._count.shares,
             isLiked: userId ? post.likes.length > 0 : false,
             isBookmarked: userId ? post.bookmarks.some((b) => b.userId === userId) : false,
           },
@@ -582,6 +619,7 @@ export async function getFollowingPosts(req: Request, res: Response) {
           select: {
             likes: true,
             comments: true,
+            shares: true,
           },
         },
       },
@@ -624,6 +662,7 @@ export async function getFollowingPosts(req: Request, res: Response) {
         gradient: post.gradient || undefined,
         likes: post._count.likes,
         comments: post._count.comments,
+        shares: post._count.shares,
         isLiked: post.likes.length > 0,
         isBookmarked: post.bookmarks.some((b) => b.userId === user.id),
       };
@@ -694,6 +733,7 @@ export async function getBookmarkedPosts(req: Request, res: Response) {
               select: {
                 likes: true,
                 comments: true,
+                shares: true,
               },
             },
           },
@@ -740,6 +780,7 @@ export async function getBookmarkedPosts(req: Request, res: Response) {
         gradient: post.gradient || undefined,
         likes: post._count.likes,
         comments: post._count.comments,
+        shares: post._count.shares,
         isLiked: post.likes.length > 0,
         isBookmarked: true,
       };
@@ -902,6 +943,7 @@ export async function createPost(req: Request, res: Response) {
           select: {
             likes: true,
             comments: true,
+            shares: true,
           },
         },
       },
@@ -940,6 +982,7 @@ export async function createPost(req: Request, res: Response) {
       gradient: post.gradient || undefined,
       likes: post._count.likes,
       comments: post._count.comments,
+      shares: post._count.shares,
       isLiked: post.likes.length > 0,
       isBookmarked: post.bookmarks.length > 0,
     };
@@ -1064,6 +1107,7 @@ export async function getUserPosts(req: Request, res: Response) {
           select: {
             likes: true,
             comments: true,
+            shares: true,
           },
         },
       },
@@ -1108,6 +1152,7 @@ export async function getUserPosts(req: Request, res: Response) {
         gradient: post.gradient || undefined,
         likes: post._count.likes,
         comments: post._count.comments,
+        shares: post._count.shares,
         isLiked: userId ? (post.likes?.length || 0) > 0 : false,
         isBookmarked,
       };

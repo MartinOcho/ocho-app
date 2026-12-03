@@ -103,6 +103,43 @@ export async function getUserProfile(req: Request, res: Response) {
   }
 }
 
+export async function createProfileShare(req: Request, res: Response) {
+  const { userId } = <{ userId: string }>req.params;
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        username: { equals: userId, mode: "insensitive" },
+        profileVisibility: "PUBLIC",
+      },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Profile not found",
+        name: "not_found",
+      });
+    }
+
+    const share = await prisma.share.create({
+      data: { contentType: "PROFILE", profileId: user.id },
+      select: { id: true },
+    });
+
+    return res.json({
+      success: true,
+      data: { shareId: share.id },
+    });
+  } catch (error) {
+    console.error("Error creating profile share:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to create share",
+    });
+  }
+}
+
 export async function updateUserProfile(req: Request, res: Response) {
   const { userId } = req.params;
   try {

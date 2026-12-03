@@ -142,6 +142,7 @@ export function getPostDataIncludes(
       select: {
         likes: true,
         comments: true,
+        shares: true,
       },
     },
   } satisfies Prisma.PostInclude;

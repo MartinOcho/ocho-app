@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { translation } from "@/lib/vocabulary";
 import OchoLink from "@/components/ui/OchoLink";
 import { Button } from "@/components/ui/button";
+import ShareProfileButton from "./ShareProfileButton";
 
 interface PageProps {
   params: Promise<{ username: string }>;
@@ -334,15 +335,23 @@ async function UserProfile({
             <FollowerCount userId={user.id} initialState={followerInfo} />
           </div>
         </div>
-        {loggedInUserId && user.id === loggedInUserId ? (
-          <EditProfileButton user={user} />
-        ) : loggedInUserId ? (
-          <FollowButton userId={user.id} initialState={followerInfo} />
-        ) : (
+        <div className="flex items-center gap-2">
+          {loggedInUserId && user.id === loggedInUserId ? (
+            <EditProfileButton user={user} />
+          ) : loggedInUserId ? (
+            <FollowButton userId={user.id} initialState={followerInfo} />
+          ) : (
             <OchoLink href={`/login?redirectTo=${encodeURIComponent(`/users/${user.username}`)}`}>
-                <Button variant="secondary">{loginToFollow || "Connectez-vous pour suivre"}</Button>
+              <Button variant="secondary">{loginToFollow || "Connectez-vous pour suivre"}</Button>
             </OchoLink>
-        )}
+          )}
+          {user.profileVisibility === "PUBLIC" && (
+            <ShareProfileButton
+              username={user.username}
+              displayName={user.displayName}
+            />
+          )}
+        </div>
       </div>
       {user.bio && (
         <>
