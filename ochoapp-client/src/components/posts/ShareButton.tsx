@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Share2 } from "lucide-react";
+import { Send } from "lucide-react";
 import { useState } from "react";
 import kyInstance from "@/lib/ky";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ export default function ShareButton({
   initialCount,
   content,
   authorDisplayName,
-  className,
 }: ShareButtonProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -101,16 +100,19 @@ export default function ShareButton({
       aria-label={`${share}${data.shares ? ` (${data.shares})` : ""}`}
       onClick={handleShare}
       disabled={isSharing || isPending}
-      className={cn("flex items-center gap-1", className)}
+      className={cn("hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors")}
     >
-      <Share2 className="size-5" />
+      <Send className="size-5" />
       {!!data.shares && (
         <>
           <span>{data.shares}</span>
-          <span className="hidden sm:inline">
+          <span className="max-sm:hidden">
             {data.shares === 1 ? share : shares}
           </span>
         </>
+      )}
+      {!data.shares && (
+        <span className="max-sm:hidden">{share}</span>
       )}
     </button>
   );

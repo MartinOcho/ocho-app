@@ -21,6 +21,7 @@ import {
   LockKeyhole,
   Maximize2,
   MessageCircle,
+  MessageCircleMore,
   MessageSquareIcon,
   MessageSquareMore,
   Minimize2,
@@ -984,9 +985,9 @@ export function CommentButton({
       className="hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors"
     >
       {commentPolicy === "NO_ONE" ? (
-        <MessageSquareIcon className="text-muted-foreground size-5" />
+        <MessageCircle className="text-muted-foreground size-5" />
       ) : comments > 0 ? (
-        <MessageSquareMore className="size-5" />
+        <MessageCircleMore className="size-5" />
       ) : (
         <MessageCircle className="size-5" />
       )}
