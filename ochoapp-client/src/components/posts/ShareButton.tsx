@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send } from "lucide-react";
-import { useState } from "react";
+import { Loader2, Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import kyInstance from "@/lib/ky";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/context/LanguageContext";
@@ -43,6 +43,11 @@ export default function ShareButton({
     initialData: { shares: initialCount },
     staleTime: Infinity,
   });
+  const [shareCount, setShareCount] = useState(data.shares);
+
+  useEffect(() => {
+    setShareCount(data.shares);
+  }, [data.shares]);
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: () =>
@@ -91,27 +96,33 @@ export default function ShareButton({
     }
   };
 
-  const { share, shares } = t();
+  const { share, shares: sharesLabel } = t();
+  const isLoading = isSharing || isPending;
 
   return (
     <button
       type="button"
       title={share}
-      aria-label={`${share}${data.shares ? ` (${data.shares})` : ""}`}
+      aria-label={`${share}${shareCount ? ` (${shareCount})` : ""}`}
+      aria-busy={isLoading}
       onClick={handleShare}
-      disabled={isSharing || isPending}
+      disabled={isLoading}
       className={cn("hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors")}
     >
-      <Send className="size-5" />
-      {!!data.shares && (
+      {isLoading ? (
+        <Loader2 className="size-5 animate-spin" />
+      ) : (
+        <Send className="size-5" />
+      )}
+      {!!shareCount && (
         <>
-          <span>{data.shares}</span>
+          <span>{shareCount}</span>
           <span className="max-sm:hidden">
-            {data.shares === 1 ? share : shares}
+            {shareCount === 1 ? share : sharesLabel}
           </span>
         </>
       )}
-      {!data.shares && (
+      {!shareCount && (
         <span className="max-sm:hidden">{share}</span>
       )}
     </button>
