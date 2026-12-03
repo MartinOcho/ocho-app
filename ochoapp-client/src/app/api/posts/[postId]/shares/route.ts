@@ -9,14 +9,22 @@ export async function GET(
     const { postId } = await params;
     const post = await prisma.post.findFirst({
       where: { id: postId, visibility: "PUBLIC" },
-      select: { _count: { select: { shares: true } } },
+      select: { id: true },
     });
 
     if (!post) {
       return Response.json({ error: "Post non trouvé" }, { status: 404 });
     }
 
-    return Response.json({ shares: post._count.shares });
+    const shares = await prisma.share.count({
+      where: {
+        contentType: "POST",
+        postId: post.id,
+        userId: { not: null },
+      },
+    });
+
+    return Response.json({ shares });
   } catch (error) {
     console.error(error);
     return Response.json({ error: "Internal server error" }, { status: 500 });
@@ -30,6 +38,10 @@ export async function POST(
   try {
     const { postId } = await params;
     const { user } = await validateRequest();
+    if (!user) {
+      return Response.json({ error: "Action non autorisée" }, { status: 401 });
+    }
+
     const post = await prisma.post.findFirst({
       where: { id: postId, visibility: "PUBLIC" },
       select: { id: true },
@@ -39,28 +51,27 @@ export async function POST(
       return Response.json({ error: "Post non trouvé" }, { status: 404 });
     }
 
-    const share = user
-      ? await prisma.share.upsert({
-          where: {
-            userId_postId: {
-              userId: user.id,
-              postId: post.id,
-            },
-          },
-          create: {
-            contentType: "POST",
-            userId: user.id,
-            postId: post.id,
-          },
-          update: {},
-          select: { id: true },
-        })
-      : await prisma.share.create({
-          data: { contentType: "POST", postId: post.id },
-          select: { id: true },
-        });
+    const share = await prisma.share.upsert({
+      where: {
+        userId_postId: {
+          userId: user.id,
+          postId: post.id,
+        },
+      },
+      create: {
+        contentType: "POST",
+        userId: user.id,
+        postId: post.id,
+      },
+      update: {},
+      select: { id: true },
+    });
     const shares = await prisma.share.count({
-      where: { contentType: "POST", postId: post.id },
+      where: {
+        contentType: "POST",
+        postId: post.id,
+        userId: { not: null },
+      },
     });
 
     return Response.json({ shareId: share.id, shares });

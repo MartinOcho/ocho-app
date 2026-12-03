@@ -328,7 +328,7 @@ export function getPostDataIncludes(
       select: {
         likes: true,
         comments: true,
-        shares: true,
+        shares: { where: { userId: { not: null } } },
       },
     },
   } satisfies Prisma.PostInclude;

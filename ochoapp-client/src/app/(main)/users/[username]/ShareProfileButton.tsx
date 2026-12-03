@@ -5,6 +5,7 @@ import { Share2 } from "lucide-react";
 import { useTranslation } from "@/context/LanguageContext";
 import { toast } from "@/components/ui/use-toast";
 import kyInstance from "@/lib/ky";
+import { useSession } from "@/app/(main)/SessionProvider";
 
 interface ShareProfileButtonProps {
   username: string;
@@ -16,13 +17,18 @@ export default function ShareProfileButton({
   displayName,
 }: ShareProfileButtonProps) {
   const { t } = useTranslation();
+  const { user } = useSession();
 
   const handleShare = async () => {
     try {
-      const { shareId } = await kyInstance
-        .post(`/api/users/username/${encodeURIComponent(username)}/shares`)
-        .json<{ shareId: string }>();
-      const shareUrl = `${window.location.origin}/share/${encodeURIComponent(shareId)}`;
+      let shareUrl = `${window.location.origin}/users/${encodeURIComponent(username)}`;
+
+      if (user.id) {
+        const { shareId } = await kyInstance
+          .post(`/api/users/username/${encodeURIComponent(username)}/shares`)
+          .json<{ shareId: string }>();
+        shareUrl = `${window.location.origin}/share/${encodeURIComponent(shareId)}`;
+      }
 
       if (navigator.share) {
         await navigator.share({

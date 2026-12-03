@@ -7,6 +7,7 @@ import kyInstance from "@/lib/ky";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/context/LanguageContext";
 import { useToast } from "../ui/use-toast";
+import { useSession } from "@/app/(main)/SessionProvider";
 
 interface ShareInfo {
   shares: number;
@@ -30,7 +31,9 @@ export default function ShareButton({
   initialCount,
   content,
   authorDisplayName,
+  className,
 }: ShareButtonProps) {
+  const { user } = useSession();
   const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -61,8 +64,9 @@ export default function ShareButton({
   const handleShare = async () => {
     setIsSharing(true);
     try {
-      const { shareId } = await mutateAsync();
-      const shareUrl = `${window.location.origin}/share/${encodeURIComponent(shareId)}`;
+      const shareUrl = user.id
+        ? `${window.location.origin}/share/${encodeURIComponent((await mutateAsync()).shareId)}`
+        : `${window.location.origin}/posts/${encodeURIComponent(postId)}`;
       if (navigator.share) {
         await navigator.share({
           title: `OchoApp - ${t("usersPost", { name: authorDisplayName })}`,
@@ -98,6 +102,7 @@ export default function ShareButton({
       disabled={isLoading}
       className={cn(
         "hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors",
+        className,
       )}
     >
       {isLoading ? (

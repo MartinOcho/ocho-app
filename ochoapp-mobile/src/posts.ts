@@ -238,6 +238,14 @@ export async function createPostShare(req: Request, res: Response) {
   const { postId } = <{ postId: string }>req.params;
   try {
     const { user } = await getCurrentUser(req.headers);
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Utilisateur non authentifié.",
+        name: "invalid_session",
+      });
+    }
+
     const post = await prisma.post.findFirst({
       where: { id: postId, visibility: "PUBLIC" },
       select: { id: true },
@@ -251,23 +259,18 @@ export async function createPostShare(req: Request, res: Response) {
       });
     }
 
-    const share = user
-      ? await prisma.share.upsert({
-          where: {
-            userId_postId: { userId: user.id, postId: post.id },
-          },
-          create: {
-            contentType: "POST",
-            userId: user.id,
-            postId: post.id,
-          },
-          update: {},
-          select: { id: true },
-        })
-      : await prisma.share.create({
-          data: { contentType: "POST", postId: post.id },
-          select: { id: true },
-        });
+    const share = await prisma.share.upsert({
+      where: {
+        userId_postId: { userId: user.id, postId: post.id },
+      },
+      create: {
+        contentType: "POST",
+        userId: user.id,
+        postId: post.id,
+      },
+      update: {},
+      select: { id: true },
+    });
 
     return res.json({
       success: true,
@@ -633,7 +636,7 @@ export async function getFollowingPosts(req: Request, res: Response) {
           select: {
             likes: true,
             comments: true,
-            shares: true,
+            shares: { where: { userId: { not: null } } },
           },
         },
       },
@@ -747,7 +750,7 @@ export async function getBookmarkedPosts(req: Request, res: Response) {
               select: {
                 likes: true,
                 comments: true,
-                shares: true,
+                shares: { where: { userId: { not: null } } },
               },
             },
           },
@@ -957,7 +960,7 @@ export async function createPost(req: Request, res: Response) {
           select: {
             likes: true,
             comments: true,
-            shares: true,
+            shares: { where: { userId: { not: null } } },
           },
         },
       },
@@ -1121,7 +1124,7 @@ export async function getUserPosts(req: Request, res: Response) {
           select: {
             likes: true,
             comments: true,
-            shares: true,
+            shares: { where: { userId: { not: null } } },
           },
         },
       },
