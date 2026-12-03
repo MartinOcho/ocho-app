@@ -61,6 +61,7 @@ model User {
   comments             Comment[]
   commentLikes         CommentLike[]
   bookmarks            Bookmark[]
+  issuedShares         Share[]        @relation("ShareIssuer")
   profileShares        Share[]        @relation("SharedProfile")
   receivedNotification Notification[] @relation("Recipient")
   issuedNotification   Notification[] @relation("Issuer")
@@ -404,6 +405,8 @@ model Post {
 model Share {
   id          String           @id @default(cuid())
   contentType ShareContentType
+  userId      String?
+  user        User?            @relation("ShareIssuer", fields: [userId], references: [id], onDelete: Cascade)
   postId      String?
   post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   profileId   String?
@@ -412,6 +415,8 @@ model Share {
 
   @@index([contentType, postId, createdAt])
   @@index([contentType, profileId, createdAt])
+  @@unique([userId, postId])
+  @@unique([userId, profileId])
   @@map("shares")
 }
 

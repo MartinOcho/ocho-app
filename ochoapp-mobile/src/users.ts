@@ -106,6 +106,7 @@ export async function getUserProfile(req: Request, res: Response) {
 export async function createProfileShare(req: Request, res: Response) {
   const { userId } = <{ userId: string }>req.params;
   try {
+    const { user: sharer } = await getCurrentUser(req.headers);
     const user = await prisma.user.findFirst({
       where: {
         username: { equals: userId, mode: "insensitive" },
@@ -122,10 +123,26 @@ export async function createProfileShare(req: Request, res: Response) {
       });
     }
 
-    const share = await prisma.share.create({
-      data: { contentType: "PROFILE", profileId: user.id },
-      select: { id: true },
-    });
+    const share = sharer
+      ? await prisma.share.upsert({
+          where: {
+            userId_profileId: {
+              userId: sharer.id,
+              profileId: user.id,
+            },
+          },
+          create: {
+            contentType: "PROFILE",
+            userId: sharer.id,
+            profileId: user.id,
+          },
+          update: {},
+          select: { id: true },
+        })
+      : await prisma.share.create({
+          data: { contentType: "PROFILE", profileId: user.id },
+          select: { id: true },
+        });
 
     return res.json({
       success: true,

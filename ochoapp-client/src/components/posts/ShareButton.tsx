@@ -14,6 +14,7 @@ interface ShareInfo {
 
 interface ShareResponse {
   shareId: string;
+  shares: number;
 }
 
 interface ShareButtonProps {
@@ -52,20 +53,8 @@ export default function ShareButton({
   const { mutateAsync, isPending } = useMutation({
     mutationFn: () =>
       kyInstance.post(`/api/posts/${postId}/shares`).json<ShareResponse>(),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey });
-      const previousState = queryClient.getQueryData<ShareInfo>(queryKey);
-
-      queryClient.setQueryData<ShareInfo>(queryKey, {
-        shares: (previousState?.shares ?? initialCount) + 1,
-      });
-
-      return { previousState };
-    },
-    onError: (error, _variables, context) => {
-      if (context?.previousState) {
-        queryClient.setQueryData(queryKey, context.previousState);
-      }
+    onSuccess: ({ shares }) => {
+      queryClient.setQueryData<ShareInfo>(queryKey, { shares });
     },
   });
 
@@ -107,7 +96,9 @@ export default function ShareButton({
       aria-busy={isLoading}
       onClick={handleShare}
       disabled={isLoading}
-      className={cn("hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors")}
+      className={cn(
+        "hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors",
+      )}
     >
       {isLoading ? (
         <Loader2 className="size-5 animate-spin" />
@@ -122,9 +113,7 @@ export default function ShareButton({
           </span>
         </>
       )}
-      {!shareCount && (
-        <span className="max-sm:hidden">{share}</span>
-      )}
+      {!shareCount && <span className="max-sm:hidden">{share}</span>}
     </button>
   );
 }

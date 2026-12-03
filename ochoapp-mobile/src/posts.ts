@@ -237,6 +237,7 @@ export async function getPost(req: Request, res: Response) {
 export async function createPostShare(req: Request, res: Response) {
   const { postId } = <{ postId: string }>req.params;
   try {
+    const { user } = await getCurrentUser(req.headers);
     const post = await prisma.post.findFirst({
       where: { id: postId, visibility: "PUBLIC" },
       select: { id: true },
@@ -250,10 +251,23 @@ export async function createPostShare(req: Request, res: Response) {
       });
     }
 
-    const share = await prisma.share.create({
-      data: { contentType: "POST", postId: post.id },
-      select: { id: true },
-    });
+    const share = user
+      ? await prisma.share.upsert({
+          where: {
+            userId_postId: { userId: user.id, postId: post.id },
+          },
+          create: {
+            contentType: "POST",
+            userId: user.id,
+            postId: post.id,
+          },
+          update: {},
+          select: { id: true },
+        })
+      : await prisma.share.create({
+          data: { contentType: "POST", postId: post.id },
+          select: { id: true },
+        });
 
     return res.json({
       success: true,
