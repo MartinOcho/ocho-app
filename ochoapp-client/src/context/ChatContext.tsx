@@ -14,6 +14,21 @@ const ChatContext = createContext<ChatContextType | undefined>(
   undefined,
 );
 
+let hasWarnedAboutUnavailableSessionStorage = false;
+
+const isSessionStorageSecurityError = (error: unknown) =>
+  error instanceof DOMException && error.name === "SecurityError";
+
+const warnAboutUnavailableSessionStorage = (error: unknown) => {
+  if (!hasWarnedAboutUnavailableSessionStorage) {
+    console.warn(
+      "Session storage is unavailable in this embedded context; the active chat selection will not persist.",
+      error,
+    );
+    hasWarnedAboutUnavailableSessionStorage = true;
+  }
+};
+
 export const useActiveRoom = () => {
   const context = useContext(ChatContext);
   if (!context) {
@@ -33,7 +48,15 @@ export const ChatProvider = ({
   const userId = user.id
   const [activeRoomId, setActiveRoomId] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
-      return sessionStorage.getItem(userId) || null;
+      try {
+        return window.sessionStorage.getItem(userId) || null;
+      } catch (error) {
+        if (isSessionStorageSecurityError(error)) {
+          warnAboutUnavailableSessionStorage(error);
+          return null;
+        }
+        throw error;
+      }
     }
     return null;
   });
@@ -41,9 +64,17 @@ export const ChatProvider = ({
 
   useEffect(() => {
     // Mettre à jour sessionStorage lorsque activeRoomId change
-    activeRoomId
-      ? sessionStorage.setItem(userId, activeRoomId)
-      : sessionStorage.removeItem(userId);
+    try {
+      activeRoomId
+        ? window.sessionStorage.setItem(userId, activeRoomId)
+        : window.sessionStorage.removeItem(userId);
+    } catch (error) {
+      if (isSessionStorageSecurityError(error)) {
+        warnAboutUnavailableSessionStorage(error);
+        return;
+      }
+      throw error;
+    }
   }, [activeRoomId, userId]);
 
   return (
