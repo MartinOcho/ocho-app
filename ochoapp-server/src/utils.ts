@@ -418,10 +418,12 @@ export async function getFormattedRooms(
       if (!roomData) return null;
 
       const status = await computeRoomStatus(roomData, userId);
+      const unreadCount = await getUnreadMessagesCountPerRoom(userId, roomData.id);
 
       return {
         ...roomData,
         status,
+        unreadCount,
         messages: lastMsg ? [lastMsg] : [],
         members: roomData.members || [],
       };
@@ -468,6 +470,7 @@ export async function getFormattedRooms(
         isGroup: false,
         createdAt: savedMessage.createdAt,
         maxMembers: 1,
+        unreadCount: 0,
         members: [
           {
             user,

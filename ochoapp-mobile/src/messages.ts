@@ -15,6 +15,49 @@ import { validateUser } from "./users";
 import { Prisma } from "@prisma/client";
 import { sendMessageNotificationFCM } from "./fcm-utils";
 
+export async function computeUnreadCountForRoom(
+  roomId: string,
+  userId: string,
+  joinedAt?: Date,
+  leftAt?: Date | null,
+): Promise<number> {
+  if (roomId === `saved-${userId}`) return 0;
+
+  let jAt = joinedAt;
+  let lAt = leftAt;
+
+  if (!jAt) {
+    const roomMember = await prisma.roomMember.findUnique({
+      where: { roomId_userId: { roomId, userId } },
+    });
+    if (!roomMember) return 0;
+    jAt = roomMember.joinedAt;
+    lAt = roomMember.leftAt;
+  }
+
+  return await prisma.message.count({
+    where: {
+      roomId,
+      createdAt: {
+        gt: jAt,
+        lt: lAt || undefined,
+      },
+      senderId: { not: userId },
+      reads: { none: { userId } },
+      OR: [
+        { type: { not: "REACTION" } },
+        {
+          AND: [
+            { type: "REACTION" },
+            { OR: [{ recipientId: userId }, { senderId: userId }] },
+          ],
+        },
+      ],
+      NOT: { AND: [{ type: "CREATE" }, { senderId: userId }] },
+    },
+  });
+}
+
 export async function getMessageRooms(req: Request, res: Response) {
   try {
     const cursor = req.query.cursor as string | undefined;
@@ -84,18 +127,30 @@ export async function getMessageRooms(req: Request, res: Response) {
       console.error("Erreur envoi FCM messages non lus lors du getMessageRooms:", fcmMsgErr);
     }
 
-    const rooms: RoomData[] = lastMessages
-      .map((lm) => {
-        const lastMsg = lm.message as MessageData | null;
-        const roomData = lm.room;
-        if (!roomData) return null;
-        return {
-          ...roomData,
-          messages: lastMsg ? [lastMsg] : [],
-          members: roomData.members || [],
-        } as RoomData;
-      })
-      .filter((r): r is RoomData => r !== null);
+    const rooms: RoomData[] = (
+      await Promise.all(
+        lastMessages.map(async (lm) => {
+          const lastMsg = lm.message as MessageData | null;
+          const roomData = lm.room;
+          if (!roomData) return null;
+
+          const userMember = roomData.members?.find((m) => m.userId === userId);
+          const unreadCount = await computeUnreadCountForRoom(
+            roomData.id,
+            userId,
+            userMember?.joinedAt,
+            userMember?.leftAt,
+          );
+
+          return {
+            ...roomData,
+            unreadCount,
+            messages: lastMsg ? [lastMsg] : [],
+            members: roomData.members || [],
+          } as RoomData;
+        }),
+      )
+    ).filter((r): r is RoomData => r !== null);
 
     // 3. Injection de la "Self Room" (Messages Enregistrés)
     if (!cursor) {
@@ -127,6 +182,7 @@ export async function getMessageRooms(req: Request, res: Response) {
           isGroup: false,
           createdAt: savedMessage.createdAt,
           maxMembers: 1,
+          unreadCount: 0,
           members: [
             {
               user,
@@ -829,42 +885,8 @@ export async function getUnreadMessagesCount(req: Request, res: Response) {
         name: "invalid_session",
       } as ApiResponse<null>);
     }
-    const userId = user.id;
 
-    if (roomId === `saved-${userId}`) {
-      return res.json({ success: true, data: { unreadCount: 0 } });
-    }
-
-    const roomMember = await prisma.roomMember.findUnique({
-      where: { roomId_userId: { roomId, userId: user.id } },
-    });
-
-    if (!roomMember) {
-      return res.json({ success: true, data: { unreadCount: 0 } });
-    }
-
-    const unreadCount = await prisma.message.count({
-      where: {
-        roomId,
-        createdAt: {
-          gt: roomMember.joinedAt,
-          lt: roomMember.leftAt || undefined,
-        },
-        senderId: { not: userId },
-        reads: { none: { userId } },
-        OR: [
-          { type: { not: "REACTION" } },
-          {
-            AND: [
-              { type: "REACTION" },
-              { OR: [{ recipientId: userId }, { senderId: userId }] },
-            ],
-          },
-        ],
-        NOT: { AND: [{ type: "CREATE" }, { senderId: userId }] },
-      },
-    });
-
+    const unreadCount = await computeUnreadCountForRoom(roomId, user.id);
     return res.json({ success: true, data: { unreadCount } });
   } catch (error) {
     console.error(

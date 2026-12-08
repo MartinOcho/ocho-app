@@ -111,8 +111,16 @@ export async function getNotifications(req: Request, res: Response) {
       };
     });
 
+    const unreadCount = await prisma.notification.count({
+      where: {
+        recipientId: currentUserId,
+        read: false,
+      },
+    });
+
     const notificationsPage = {
       notifications: finalNotifications,
+      unreadCount,
       cursor: nextCursor,
       hasMore: notifications.length > pageSize,
     };
