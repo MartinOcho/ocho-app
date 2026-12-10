@@ -50,6 +50,7 @@ import {
 import {
   getPost,
   deletePost,
+  updatePost,
   toggleLike,
   toggleBookmark,
   getComments,
@@ -516,6 +517,7 @@ app.post("/api/users/:userId/shares", createProfileShare);
 // Routes paramétrées (après les routes spécifiques)
 app.get("/api/posts/:postId", getPost);
 app.delete("/api/posts/:postId", deletePost);
+app.patch("/api/posts/:postId", updatePost);
 app.post("/api/posts/:postId/shares", createPostShare);
 app.post("/api/posts/:postId/like", toggleLike);
 app.post("/api/posts/:postId/bookmark", toggleBookmark);

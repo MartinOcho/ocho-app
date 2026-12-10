@@ -1193,3 +1193,167 @@ export async function getUserPosts(req: Request, res: Response) {
     });
   }
 }
+
+export async function updatePost(req: Request, res: Response) {
+  try {
+    const { user, message } = await getCurrentUser(req.headers);
+    if (!user) {
+      return res.json({
+        success: false,
+        message: message || "Utilisateur non authentifié.",
+        name: "invalid_session",
+      });
+    }
+
+    const { postId } = <{ postId: string }>req.params;
+    if (!postId) {
+      return res.json({
+        success: false,
+        message: "Identifiant du post requis.",
+        name: "invalid_request",
+      });
+    }
+
+    const existingPost = await prisma.post.findUnique({
+      where: { id: postId },
+      include: { attachments: true },
+    });
+
+    if (!existingPost) {
+      return res.json({
+        success: false,
+        message: "Publication introuvable.",
+        name: "not_found",
+      });
+    }
+
+    if (existingPost.userId !== user.id) {
+      return res.json({
+        success: false,
+        message: "Vous n'êtes pas autorisé à modifier cette publication.",
+        name: "unauthorized",
+      });
+    }
+
+    const rawContent = typeof req.body?.content === "string" ? req.body.content : "";
+    const content = rawContent.trim();
+
+    if (content.length === 0 && existingPost.attachments.length === 0) {
+      return res.json({
+        success: false,
+        message: "Le contenu du post ne peut pas être vide sans média.",
+        name: "invalid_content",
+      });
+    }
+
+    const gradientValue = req.body?.gradient !== undefined
+      ? (typeof req.body.gradient === "number" && Number.isInteger(req.body.gradient) ? req.body.gradient : null)
+      : existingPost.gradient;
+
+    const validVisibility = ["PUBLIC", "FOLLOWERS", "PRIVATE"] as const;
+    const visibilityValue = typeof req.body?.visibility === "string"
+      ? req.body.visibility.toUpperCase()
+      : existingPost.visibility;
+
+    if (!validVisibility.includes(visibilityValue as (typeof validVisibility)[number])) {
+      return res.json({
+        success: false,
+        message: "La visibilité du post est invalide.",
+        name: "invalid_visibility",
+      });
+    }
+
+    const updatedPost = await prisma.post.update({
+      where: { id: postId },
+      data: {
+        content,
+        gradient: gradientValue,
+        visibility: visibilityValue as (typeof validVisibility)[number],
+        // Intégrité stricte : les médias attachés ne sont jamais touchés ni modifiés
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+            avatarUrl: true,
+            bio: true,
+            createdAt: true,
+            lastSeen: true,
+            verified: {
+              select: { type: true, expiresAt: true },
+            },
+          },
+        },
+        attachments: true,
+        likes: {
+          where: { userId: user.id },
+          select: { userId: true },
+        },
+        bookmarks: {
+          where: { userId: user.id },
+          select: { userId: true },
+        },
+        _count: {
+          select: {
+            likes: true,
+            comments: true,
+            shares: { where: { userId: { not: null } } },
+          },
+        },
+      },
+    });
+
+    const userVerifiedData = updatedPost.user.verified?.[0];
+    const expiresAt = userVerifiedData?.expiresAt?.getTime() || null;
+    const canExpire = !!(expiresAt || null);
+    const expired =
+      canExpire && expiresAt ? new Date().getTime() < expiresAt : false;
+    const isVerified = !!userVerifiedData && !expired;
+
+    const verified: VerifiedUser = {
+      verified: isVerified,
+      type: userVerifiedData?.type,
+      expiresAt,
+    };
+
+    const author: User = {
+      id: updatedPost.userId,
+      username: updatedPost.user.username,
+      displayName: updatedPost.user.displayName,
+      avatarUrl: updatedPost.user.avatarUrl || undefined,
+      bio: updatedPost.user.bio || undefined,
+      verified,
+      createdAt: updatedPost.user.createdAt.getTime(),
+      lastSeen: updatedPost.user.lastSeen.getTime(),
+    };
+
+    const postResponse = {
+      id: updatedPost.id,
+      author,
+      content: updatedPost.content,
+      createdAt: updatedPost.createdAt.getTime(),
+      attachments: updatedPost.attachments,
+      gradient: updatedPost.gradient || undefined,
+      likes: updatedPost._count.likes,
+      comments: updatedPost._count.comments,
+      shares: updatedPost._count.shares,
+      isLiked: updatedPost.likes.length > 0,
+      isBookmarked: updatedPost.bookmarks.length > 0,
+    };
+
+    return res.json({
+      success: true,
+      message: "Publication modifiée avec succès.",
+      data: postResponse,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.json({
+      success: false,
+      message: "Quelque chose s'est mal passé. Veuillez réessayer.",
+    });
+  }
+}
+
