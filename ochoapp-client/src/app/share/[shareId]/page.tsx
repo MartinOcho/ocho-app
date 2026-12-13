@@ -25,7 +25,7 @@ export default async function SharePage({ params }: SharePageProps) {
     });
 
     if (!post) notFound();
-    redirect(`/posts/${encodeURIComponent(post.id)}`);
+    redirect(`/posts/${encodeURIComponent(post.id)}?si=${encodeURIComponent(shareId)}`);
   }
 
   if (share.contentType === "PROFILE" && share.profileId) {
@@ -38,7 +38,7 @@ export default async function SharePage({ params }: SharePageProps) {
     });
 
     if (!user) notFound();
-    redirect(`/users/${encodeURIComponent(user.username)}`);
+    redirect(`/users/${encodeURIComponent(user.username)}?si=${encodeURIComponent(shareId)}`);
   }
 
   notFound();
