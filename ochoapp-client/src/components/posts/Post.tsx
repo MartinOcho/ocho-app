@@ -982,7 +982,7 @@ export function CommentButton({
             : commentsText
       }
       onClick={onClick}
-      className="hover:bg-muted flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors"
+      className="flex items-center gap-1"
     >
       {commentPolicy === "NO_ONE" ? (
         <MessageCircle className="text-muted-foreground size-5" />
@@ -991,6 +991,7 @@ export function CommentButton({
       ) : (
         <MessageCircle className="size-5" />
       )}
+      {!!comments && <span>{comments}</span>}
       <span className="max-sm:hidden">
         {comments > 0
           ? `${comments} ${comments > 1 ? commentsText : commentText}`

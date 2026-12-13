@@ -110,14 +110,10 @@ export default function ShareButton({
       ) : (
         <Send className="size-5" />
       )}
-      {!!shareCount && (
-        <>
-          <span>{shareCount}</span>
+      {!!shareCount && <span>{shareCount}</span>} (
           <span className="max-sm:hidden">
-            {shareCount === 1 ? share : sharesLabel}
+            {shareCount <= 1 ? share : sharesLabel}
           </span>
-        </>
-      )}
       {!shareCount && <span className="max-sm:hidden">{share}</span>}
     </button>
   );
