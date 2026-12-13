@@ -780,6 +780,9 @@ export interface UsersPage {
 
 export function getShareDataInclude(loggedInUserId: string) {
   return {
+    user: {
+      select: getUserDataSelect(loggedInUserId),
+    },
     post: {
       include: getPostDataIncludes(loggedInUserId),
     },

@@ -1431,6 +1431,8 @@ export async function getSharePreview(req: Request, res: Response) {
         expiresAt: pExpiresAt,
       };
 
+      const isFollowing = user?.id ? share.profile.followers.some((f) => f.followerId === user.id) : false;
+
       formattedProfile = {
         id: share.profile.id,
         username: share.profile.username,
@@ -1440,6 +1442,40 @@ export async function getSharePreview(req: Request, res: Response) {
         verified: pVerified,
         createdAt: share.profile.createdAt.getTime(),
         lastSeen: share.profile.lastSeen.getTime(),
+        followersCount: share.profile._count.followers,
+        postsCount: share.profile._count.posts,
+        isFollowing,
+      };
+    }
+
+    let formattedSharer = null;
+    if (share.user) {
+      const sVerifiedData = share.user.verified?.[0];
+      const sExpiresAt = sVerifiedData?.expiresAt?.getTime() || null;
+      const sCanExpire = !!(sExpiresAt || null);
+      const sExpired = sCanExpire && sExpiresAt ? new Date().getTime() > sExpiresAt : false;
+      const sIsVerified = !!sVerifiedData && !sExpired;
+
+      const sVerified: VerifiedUser = {
+        verified: sIsVerified,
+        type: sVerifiedData?.type || null,
+        expiresAt: sExpiresAt,
+      };
+
+      const isFollowing = user?.id ? share.user.followers.some((f) => f.followerId === user.id) : false;
+
+      formattedSharer = {
+        id: share.user.id,
+        username: share.user.username,
+        displayName: share.user.displayName,
+        avatarUrl: share.user.avatarUrl || undefined,
+        bio: share.user.bio || undefined,
+        verified: sVerified,
+        createdAt: share.user.createdAt.getTime(),
+        lastSeen: share.user.lastSeen.getTime(),
+        followersCount: share.user._count.followers,
+        postsCount: share.user._count.posts,
+        isFollowing,
       };
     }
 
@@ -1451,6 +1487,7 @@ export async function getSharePreview(req: Request, res: Response) {
         profileId: share.profileId || undefined,
         post: formattedPost,
         profile: formattedProfile,
+        sharedBy: formattedSharer,
       },
     });
   } catch (error) {
