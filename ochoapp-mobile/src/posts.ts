@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "./prisma";
 import {
   getPostDataIncludes,
+  getShareDataInclude,
   getUserDataSelect,
   PostData,
   User,
@@ -1356,4 +1357,109 @@ export async function updatePost(req: Request, res: Response) {
     });
   }
 }
+
+export async function getSharePreview(req: Request, res: Response) {
+  const { shareId } = <{ shareId: string }>req.params;
+  try {
+    const { user } = await getCurrentUser(req.headers);
+    const share = await prisma.share.findUnique({
+      where: { id: shareId },
+      include: getShareDataInclude(user?.id || ""),
+    });
+
+    if (!share) {
+      return res.status(404).json({
+        success: false,
+        message: "Share not found",
+        name: "not_found",
+      });
+    }
+
+    let formattedPost = null;
+    if (share.post) {
+      const userVerifiedData = share.post.user.verified?.[0];
+      const expiresAt = userVerifiedData?.expiresAt?.getTime() || null;
+      const canExpire = !!(expiresAt || null);
+      const expired = canExpire && expiresAt ? new Date().getTime() > expiresAt : false;
+      const isVerified = !!userVerifiedData && !expired;
+
+      const verified: VerifiedUser = {
+        verified: isVerified,
+        type: userVerifiedData?.type || null,
+        expiresAt,
+      };
+
+      const author: User = {
+        id: share.post.userId,
+        username: share.post.user.username,
+        displayName: share.post.user.displayName,
+        avatarUrl: share.post.user.avatarUrl || undefined,
+        bio: share.post.user.bio || undefined,
+        verified,
+        createdAt: share.post.user.createdAt.getTime(),
+        lastSeen: share.post.user.lastSeen.getTime(),
+      };
+
+      const userId = user?.id;
+      formattedPost = {
+        id: share.post.id,
+        author,
+        content: share.post.content,
+        createdAt: share.post.createdAt.getTime(),
+        attachments: share.post.attachments,
+        gradient: share.post.gradient || undefined,
+        likes: share.post._count.likes,
+        comments: share.post._count.comments,
+        shares: share.post._count.shares,
+        isLiked: userId ? share.post.likes.length > 0 : false,
+        isBookmarked: userId ? share.post.bookmarks.length > 0 : false,
+        visibility: share.post.visibility,
+      };
+    }
+
+    let formattedProfile = null;
+    if (share.profile) {
+      const pVerifiedData = share.profile.verified?.[0];
+      const pExpiresAt = pVerifiedData?.expiresAt?.getTime() || null;
+      const pCanExpire = !!(pExpiresAt || null);
+      const pExpired = pCanExpire && pExpiresAt ? new Date().getTime() > pExpiresAt : false;
+      const pIsVerified = !!pVerifiedData && !pExpired;
+
+      const pVerified: VerifiedUser = {
+        verified: pIsVerified,
+        type: pVerifiedData?.type || null,
+        expiresAt: pExpiresAt,
+      };
+
+      formattedProfile = {
+        id: share.profile.id,
+        username: share.profile.username,
+        displayName: share.profile.displayName,
+        avatarUrl: share.profile.avatarUrl || undefined,
+        bio: share.profile.bio || undefined,
+        verified: pVerified,
+        createdAt: share.profile.createdAt.getTime(),
+        lastSeen: share.profile.lastSeen.getTime(),
+      };
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        contentType: share.contentType,
+        postId: share.postId || undefined,
+        profileId: share.profileId || undefined,
+        post: formattedPost,
+        profile: formattedProfile,
+      },
+    });
+  } catch (error) {
+    console.error("Error getting share preview:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
 

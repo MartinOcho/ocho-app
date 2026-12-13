@@ -778,6 +778,21 @@ export interface UsersPage {
   nextCursor: string | null;
 }
 
+export function getShareDataInclude(loggedInUserId: string) {
+  return {
+    post: {
+      include: getPostDataIncludes(loggedInUserId),
+    },
+    profile: {
+      select: getUserDataSelect(loggedInUserId),
+    },
+  } satisfies Prisma.ShareInclude;
+}
+
+export type ShareData = Prisma.ShareGetPayload<{
+  include: ReturnType<typeof getShareDataInclude>;
+}>;
+
 export interface SearchPage {
   posts: (PostData | UserData)[];
   nextCursor: string | null;

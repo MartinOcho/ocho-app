@@ -72,6 +72,7 @@ import {
   getBookmarkedPosts,
   createPostShare,
   createProfileShare,
+  getSharePreview,
   createPost,
   getUserPosts,
   createSession,
@@ -511,6 +512,7 @@ app.get("/api/posts/following", getFollowingPosts);
 app.get("/api/posts/bookmarks", getBookmarkedPosts);
 app.get("/api/posts/user/:userId", getUserPosts);
 app.post("/api/users/:userId/shares", createProfileShare);
+app.get("/api/share/:shareId", getSharePreview);
 
 
 
