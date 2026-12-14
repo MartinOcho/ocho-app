@@ -584,10 +584,10 @@ app.delete("/api/voice-notes/:voiceNoteId", deleteVoiceNote);
 app.get("/api/check-update", (req: Request, res: Response) => {
   const version = (req.query.version || "").toString();
   const platform = (req.query.platform || "").toString();
-  const androidCurrentVersion = 16;
-  const androidVersionName = "0.1.021";
-  const iosCurrentVersion = 16;
-  const iosVersionName = "0.1.021";
+  const androidCurrentVersion = 17;
+  const androidVersionName = "0.1.022";
+  const iosCurrentVersion = 17;
+  const iosVersionName = "0.1.022";
   let isUpToDate = true;
   if (platform.toLowerCase() === "android") {
     isUpToDate = parseInt(version) >= androidCurrentVersion;
