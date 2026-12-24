@@ -115,14 +115,10 @@ export default function LikeButton({
           data.isLikedByUser && "fill-red-500 text-red-500",
         )}
       />
-      {!!data.likes && (
-        <>
-          <span>{data.likes}</span>
-          <span className="max-sm:hidden">
-            {likeCount <= 1 ? likeText : likesText}
-          </span>
-        </>
-      )}
+      {!!likeCount && <span>{likeCount}</span>}
+      <span className="max-sm:hidden">
+        {likeCount <= 1 ? likeText : likesText}
+      </span>
     </button>
   );
 }
