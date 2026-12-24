@@ -11,6 +11,7 @@ import { useSocket } from "@/components/providers/SocketProvider";
 import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/context/LanguageContext";
+import { useEffect, useState } from "react";
 
 interface LikeButtonProps {
   postId: string;
@@ -18,7 +19,11 @@ interface LikeButtonProps {
   recipientId?: string;
 }
 
-export default function LikeButton({ postId, initialState, recipientId }: LikeButtonProps) {
+export default function LikeButton({
+  postId,
+  initialState,
+  recipientId,
+}: LikeButtonProps) {
   const { toast } = useToast();
 
   const { t } = useTranslation();
@@ -37,6 +42,12 @@ export default function LikeButton({ postId, initialState, recipientId }: LikeBu
     initialData: initialState,
     staleTime: Infinity,
   });
+
+  const [likeCount, setLikeCount] = useState(data.likes);
+
+  useEffect(() => {
+    setLikeCount(data.likes);
+  }, [data.likes]);
 
   const { mutate } = useMutation({
     mutationFn: () =>
@@ -68,7 +79,7 @@ export default function LikeButton({ postId, initialState, recipientId }: LikeBu
 
   const handleLike = () => {
     const isCurrentlyLiked = data.isLikedByUser;
-    
+
     // Émettre les événements socket immédiatement
     if (recipientId && socket?.connected) {
       if (!isCurrentlyLiked) {
@@ -87,7 +98,7 @@ export default function LikeButton({ postId, initialState, recipientId }: LikeBu
         });
       }
     }
-    
+
     // Faire la mutation en arrière-plan
     mutate();
   };
@@ -107,11 +118,9 @@ export default function LikeButton({ postId, initialState, recipientId }: LikeBu
       {!!data.likes && (
         <>
           <span>{data.likes}</span>
-          {!!data.likes && (
-            <span className="hidden sm:inline">
-              {data.likes > 1 ? likesText : likeText}
-            </span>
-          )}
+          <span className="max-sm:hidden">
+            {likeCount <= 1 ? likeText : likesText}
+          </span>
         </>
       )}
     </button>

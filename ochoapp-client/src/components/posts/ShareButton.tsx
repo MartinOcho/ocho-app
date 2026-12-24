@@ -47,7 +47,10 @@ export default function ShareButton({
     initialData: { shares: initialCount },
     staleTime: Infinity,
   });
+
+
   const [shareCount, setShareCount] = useState(data.shares);
+  
 
   useEffect(() => {
     setShareCount(data.shares);
