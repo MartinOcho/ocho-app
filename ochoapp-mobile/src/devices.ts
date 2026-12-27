@@ -151,10 +151,14 @@ export async function upSaveDevice(
     });
 
     const geoLocation = await getGeoLocationFromAPI(deviceIp);
+    const resolvedLocation = geoLocation
+      ? geoLocation.city && geoLocation.countryCode
+        ? `${geoLocation.city}, ${geoLocation.countryCode}`
+        : geoLocation.countryCode || null
+      : null;
 
     if (!geoLocation) {
       console.warn("Géolocalisation non disponible pour l'IP:", deviceIp);
-      return null;
     }
     // 2. Vérifier si l'appareil existe déjà ou le créer
     let device = await prisma.device.findUnique({
@@ -169,10 +173,7 @@ export async function upSaveDevice(
           type: (deviceTypeHeader as DeviceType) || "UNKNOWN",
           model: deviceModel || "Unknown Model",
           ip: deviceIp,
-          location:
-            geoLocation.city && geoLocation.countryCode
-              ? `${geoLocation.city}, ${geoLocation.countryCode}`
-              : geoLocation.countryCode || null,
+          location: resolvedLocation,
         },
       });
       console.log("Nouvel appareil enregistré:", device);
@@ -182,19 +183,17 @@ export async function upSaveDevice(
         where: { deviceId: deviceId },
         data: {
           ip: deviceIp,
-          location:
-            geoLocation.city && geoLocation.countryCode
-              ? `${geoLocation.city}, ${geoLocation.countryCode}`
-              : geoLocation.countryCode || device.location,
+          model: deviceModel || device.model,
+          location: resolvedLocation || device.location,
           updatedAt: new Date(),
         },
       });
     }
 
-    // 3. Associer la session au device
+    // 3. Associer la session au device (FK Prisma référence Device.deviceId)
     const updatedSession = await prisma.session.update({
       where: { id: sessionId },
-      data: { deviceId: device.id },
+      data: { deviceId: device.deviceId },
     });
     console.log("Session associée au device:", sessionId);
 

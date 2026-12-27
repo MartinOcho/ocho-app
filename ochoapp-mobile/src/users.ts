@@ -8,7 +8,7 @@ import {
   VerifiedUser,
 } from "./types";
 import { checkVerification, getCurrentUser } from "./auth";
-import { log, profile } from "console";
+import { updatePrivacySchema } from "./validation";
 import { Prisma } from "@prisma/client";
 
 export async function getUserProfile(req: Request, res: Response) {
@@ -674,8 +674,9 @@ export async function getUserSettings(req: Request, res: Response) {
         lastUsernameChange: user.lastUsernameChange?.toISOString(),
       },
       privacy: {
-        messages: user.messagePrivacy,
-        profile: user.profileVisibility,
+        PROFILE_VISIBILITY: user.profileVisibility,
+        MESSAGE_PRIVACY: user.messagePrivacy,
+        ONLINE_STATUS_VISIBILITY: user.showOnlineStatus ? "EVERYONE" : "NO_ONE",
       },
     };
 
@@ -705,17 +706,18 @@ export async function updateUserPrivacy(req: Request, res: Response) {
       });
     }
 
-    const { type, value } = req.body as { type: string; value: string };
+    const parsed = updatePrivacySchema.safeParse(req.body);
 
-    if (!type || value === undefined) {
+    if (!parsed.success) {
       return res.json({
         success: false,
-        message: "Type and value are required",
-        name: "missing_fields",
+        message: "Invalid privacy type or value",
+        name: "invalid_type",
       });
     }
 
-    let updateData: any = {};
+    const { type, value } = parsed.data;
+    const updateData: Prisma.UserUpdateInput = {};
 
     switch (type) {
       case "PROFILE_VISIBILITY":
@@ -727,12 +729,6 @@ export async function updateUserPrivacy(req: Request, res: Response) {
       case "ONLINE_STATUS_VISIBILITY":
         updateData.showOnlineStatus = value === "EVERYONE" || value === "true";
         break;
-      default:
-        return res.json({
-          success: false,
-          message: "Invalid privacy type",
-          name: "invalid_type",
-        });
     }
 
     await prisma.user.update({
@@ -740,10 +736,17 @@ export async function updateUserPrivacy(req: Request, res: Response) {
       data: updateData,
     });
 
+    const normalizedValue =
+      type === "ONLINE_STATUS_VISIBILITY"
+        ? updateData.showOnlineStatus
+          ? "EVERYONE"
+          : "NO_ONE"
+        : value;
+
     return res.json({
       success: true,
       message: "Privacy setting updated successfully",
-      data: { type, value },
+      data: { type, value: normalizedValue },
     });
   } catch (error: unknown) {
     console.error(error);
@@ -942,11 +945,6 @@ export async function exportUserData(req: Request, res: Response) {
         bookmarks: true,
         followers: true,
         following: true,
-        userPrivacies: {
-          include: {
-            privacy: true,
-          },
-        },
       },
     });
 
@@ -1026,10 +1024,14 @@ export async function disableUserAccount(req: Request, res: Response) {
       });
     }
 
+    await prisma.user.update({
+      where: { id: loggedUser.id },
+      data: { profileVisibility: "PRIVATE" },
+    });
+
     return res.json({
       success: true,
-      message:
-        "Account disabled successfully. You can reactivate it by logging in again.",
+      message: "Votre compte a été passé en privé.",
       data: null,
     });
   } catch (error: unknown) {

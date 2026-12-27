@@ -150,7 +150,7 @@ export async function loginUser(req: Request, res: Response) {
 
   // Essayer de gérer le device et associer la session si les headers sont présents
   try {
-    const deviceId = req.headers["X-Device-ID"] as string;
+    const deviceId = req.headers["x-device-id"] as string;
     if (deviceId) {
       await upSaveDevice(req.headers, existingUser.id, sessionId);
     }
@@ -616,12 +616,12 @@ export async function createSession(req: Request, res: Response) {
     const { id, userId } = req.body;
 
     // Récupérer les informations de l'appareil depuis les en-têtes
-    const deviceId = req.headers["X-Device-ID"] as string;
-    const deviceTypeHeader = req.headers["X-Device-Type"] as string;
-    const deviceModel = req.headers["X-Device-Model"] as string;
+    const deviceId = req.headers["x-device-id"] as string;
+    const deviceTypeHeader = req.headers["x-device-type"] as string;
+    const deviceModel = req.headers["x-device-model"] as string;
     const ip =
-      (req.headers["X-Forwarded-For"] as string) ||
-      (req.headers["X-Real-Ip"] as string) ||
+      (req.headers["x-forwarded-for"] as string) ||
+      (req.headers["x-real-ip"] as string) ||
       "unknown";
 
     // Vérifier la présence des en-têtes essentiels
@@ -699,7 +699,7 @@ export async function createSession(req: Request, res: Response) {
         data: {
           id: sessionId,
           userId: existingUser.id,
-          deviceId: device.id,
+          deviceId: device.deviceId,
           expiresAt,
         },
       });

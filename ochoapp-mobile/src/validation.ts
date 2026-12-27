@@ -93,3 +93,20 @@ export type UpdateGroupChatProfileValues = z.infer<typeof updateGroupChatProfile
 export const createCommentSchema = z.object({
   content: requiredString.trim().max(3000, "Le commentaire ne peut pas depasser 3000 caractères."),
 });
+
+export const updatePrivacySchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("PROFILE_VISIBILITY"),
+    value: z.enum(["PUBLIC", "FOLLOWERS", "PRIVATE"]),
+  }),
+  z.object({
+    type: z.literal("MESSAGE_PRIVACY"),
+    value: z.enum(["EVERYONE", "FOLLOWERS", "NO_ONE"]),
+  }),
+  z.object({
+    type: z.literal("ONLINE_STATUS_VISIBILITY"),
+    value: z.enum(["EVERYONE", "NO_ONE", "true", "false"]),
+  }),
+]);
+
+export type UpdatePrivacyValues = z.infer<typeof updatePrivacySchema>;
