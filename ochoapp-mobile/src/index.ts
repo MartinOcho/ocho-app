@@ -32,6 +32,7 @@ import {
   updateUserPrivacy,
   updateUserBirthday,
   updateUsername,
+  updateEmail,
   exportUserData,
   disableUserAccount,
   deleteUserAccount,
@@ -499,6 +500,7 @@ app.get("/api/settings", getUserSettings);
 app.patch("/api/settings/privacy", updateUserPrivacy);
 app.patch("/api/settings/birthday", updateUserBirthday);
 app.patch("/api/settings/username", updateUsername);
+app.patch("/api/settings/email", updateEmail);
 app.get("/api/settings/export", exportUserData);
 app.post("/api/settings/disable", disableUserAccount);
 app.delete("/api/settings/delete", deleteUserAccount);

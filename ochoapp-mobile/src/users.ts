@@ -8,7 +8,7 @@ import {
   VerifiedUser,
 } from "./types";
 import { checkVerification, getCurrentUser } from "./auth";
-import { updatePrivacySchema } from "./validation";
+import { updateEmailSchema, updatePrivacySchema } from "./validation";
 import { Prisma } from "@prisma/client";
 
 export async function getUserProfile(req: Request, res: Response) {
@@ -910,6 +910,70 @@ export async function updateUsername(req: Request, res: Response) {
     });
   } catch (error: unknown) {
     console.error(error);
+    return res.json({
+      success: false,
+      message: "An unexpected error occurred",
+      name: "unknown",
+    });
+  }
+}
+
+export async function updateEmail(req: Request, res: Response) {
+  try {
+    const { user: loggedUser, message } = await getCurrentUser(req.headers);
+    if (!loggedUser) {
+      return res.json({
+        success: false,
+        message: message || "Utilisateur non authentifié.",
+        name: "invalid_session",
+      });
+    }
+
+    const { email } = req.body;
+
+    if (!email) {
+      return res.json({
+        success: false,
+        message: "Adresse email requise",
+        name: "missing_email",
+      });
+    }
+
+    const parsed = updateEmailSchema.safeParse({ email });
+    if (!parsed.success) {
+      return res.json({
+        success: false,
+        message: "Format d'adresse email invalide",
+        name: "invalid_email",
+      });
+    }
+
+    const validatedEmail = parsed.data.email;
+
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: validatedEmail, mode: "insensitive" } },
+    });
+
+    if (existingUser && existingUser.id !== loggedUser.id) {
+      return res.json({
+        success: false,
+        message: "Cette adresse email est déjà utilisée",
+        name: "email_taken",
+      });
+    }
+
+    await prisma.user.update({
+      where: { id: loggedUser.id },
+      data: { email: validatedEmail },
+    });
+
+    return res.json({
+      success: true,
+      data: { email: validatedEmail },
+      message: "Adresse email mise à jour avec succès",
+    });
+  } catch (error: unknown) {
+    console.error("Error updating email:", error);
     return res.json({
       success: false,
       message: "An unexpected error occurred",

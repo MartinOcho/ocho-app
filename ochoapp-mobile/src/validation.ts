@@ -33,6 +33,10 @@ export const loginSchema = z.object({
 
 export type LoginValues = z.infer<typeof loginSchema>;
 
+export const updateEmailSchema = z.object({
+  email: requiredString.email("Adresse email invalide"),
+});
+
 export const sessionSchema = z.object({
   id: requiredString,
   userId: requiredString,
