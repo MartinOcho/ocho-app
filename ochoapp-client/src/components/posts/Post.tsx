@@ -994,7 +994,7 @@ export function CommentButton({
       {!!comments && <span>{comments}</span>}
       <span className="max-sm:hidden">
         {comments > 0
-          ? `${comments} ${comments > 1 ? commentsText : commentText}`
+          ? `${comments > 1 ? commentsText : commentText}`
           : commentText}
       </span>
     </button>
