@@ -396,7 +396,7 @@ npx prisma migrate deploy
 npx prisma db push
 ```
 
-Après une mise à jour du schéma, exécutez `npx prisma db push` depuis `ochoapp-client` afin d'ajouter les champs de modification et les règles de commentaires à la base de données.
+Après une mise à jour du schéma, exécutez `npx prisma db push` depuis `ochoapp-client` afin d'ajouter les nouveaux champs et relations à la base de données, notamment le délai de sept jours entre deux demandes d'export des données.
 
 #### (Optionnel) Seeder initial
 

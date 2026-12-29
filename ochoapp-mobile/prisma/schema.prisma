@@ -68,6 +68,7 @@ model User {
   issuedNotification   Notification[] @relation("Issuer")
 
   lastSeen            DateTime         @default(now())
+  lastDataExportRequestedAt DateTime?
   isOnline            Boolean          @default(false)
   createdAt           DateTime         @default(now())
   lastUsernameChange  DateTime?

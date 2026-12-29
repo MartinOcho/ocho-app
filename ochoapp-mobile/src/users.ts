@@ -12,6 +12,8 @@ import { updateEmailSchema, updatePrivacySchema } from "./validation";
 import { sendDataExportEmail } from "./email";
 import { Prisma } from "@prisma/client";
 
+const DATA_EXPORT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
 export async function getUserProfile(req: Request, res: Response) {
   const { userId } = <{ userId: string }>req.params;
   try {
@@ -1008,6 +1010,71 @@ export async function exportUserData(req: Request, res: Response) {
       });
     }
 
+    const account = await prisma.user.findUnique({
+      where: { id: loggedUser.id },
+      select: { email: true },
+    });
+
+    if (!account) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+        name: "user_not_found",
+      });
+    }
+
+    if (!account.email) {
+      return res.json({
+        success: false,
+        message: "Aucune adresse email associée à votre compte.",
+        name: "missing_email",
+      });
+    }
+
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - DATA_EXPORT_COOLDOWN_MS);
+    const reservation = await prisma.user.updateMany({
+      where: {
+        id: loggedUser.id,
+        OR: [
+          { lastDataExportRequestedAt: null },
+          { lastDataExportRequestedAt: { lte: cutoff } },
+        ],
+      },
+      data: { lastDataExportRequestedAt: now },
+    });
+
+    if (reservation.count === 0) {
+      const latestRequest = await prisma.user.findUnique({
+        where: { id: loggedUser.id },
+        select: { lastDataExportRequestedAt: true },
+      });
+
+      if (!latestRequest?.lastDataExportRequestedAt) {
+        throw new Error("Unable to retrieve the last data export request time.");
+      }
+
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil(
+          (latestRequest.lastDataExportRequestedAt.getTime() +
+            DATA_EXPORT_COOLDOWN_MS -
+            now.getTime()) /
+            1000,
+        ),
+      );
+
+      return res
+        .set("Retry-After", String(retryAfterSeconds))
+        .status(429)
+        .json({
+          success: false,
+          message: "Une demande d'export par e-mail est autorisée tous les 7 jours.",
+          name: "export_rate_limited",
+          retryAfterSeconds,
+        });
+    }
+
     // Récupérer toutes les données de l'utilisateur
     const userData = await prisma.user.findUnique({
       where: { id: loggedUser.id },
@@ -1077,16 +1144,8 @@ export async function exportUserData(req: Request, res: Response) {
       exportDate: new Date().toISOString(),
     };
 
-    if (!userData.email) {
-      return res.json({
-        success: false,
-        message: "Aucune adresse email associée à votre compte.",
-        name: "missing_email",
-      });
-    }
-
     await sendDataExportEmail({
-      to: userData.email,
+      to: account.email,
       username: userData.username,
       displayName: userData.displayName,
       exportData,
@@ -1094,7 +1153,7 @@ export async function exportUserData(req: Request, res: Response) {
 
     return res.json({
       success: true,
-      message: `Vos données ont été envoyées à ${userData.email}`,
+      message: `Vos données ont été envoyées à ${account.email}`,
       data: exportData,
     });
   } catch (error: unknown) {
