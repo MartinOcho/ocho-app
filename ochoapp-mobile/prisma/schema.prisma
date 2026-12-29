@@ -43,9 +43,10 @@ model User {
   avatarUrl    String?
   bio          String?
 
-  profileVisibility Visibility       @default(PUBLIC)
-  messagePrivacy    MessagingPrivacy @default(FOLLOWERS)
-  showOnlineStatus  Boolean          @default(true)
+  profileVisibility      Visibility       @default(PUBLIC)
+  messagePrivacy         MessagingPrivacy @default(FOLLOWERS)
+  showOnlineStatus       Boolean          @default(true)
+  onlineStatusVisibility MessagingPrivacy @default(EVERYONE)
 
   session              Session[]
   following            Follow[]       @relation("Following")

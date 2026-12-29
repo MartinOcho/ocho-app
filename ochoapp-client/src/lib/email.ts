@@ -1,36 +1,22 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 const CONTACT_EMAILS = [
   "contact@ochokom.com",
   "martin@ochokom.com",
-  "noreply@ochokom.com",
 ];
 
-const getTransporter = () => {
-  const host = process.env.SMTP_HOST;
-  const port = Number(process.env.SMTP_PORT || "587");
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+const getResend = () => {
+  const apiKey = process.env.RESEND_API_KEY;
 
-  if (!host || !user || !pass) {
-    throw new Error(
-      "SMTP configuration is missing. Please set SMTP_HOST, SMTP_USER and SMTP_PASS.",
-    );
+  if (!apiKey) {
+    throw new Error("Resend configuration is missing. Please set RESEND_API_KEY.");
   }
 
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: {
-      user,
-      pass,
-    },
-  });
+  return new Resend(apiKey);
 };
 
 const getFromAddress = () => {
-  return process.env.EMAIL_FROM || `OchoApp <${process.env.SMTP_USER}>`;
+  return process.env.EMAIL_FROM || "OchoApp <contact@ochokom.com>";
 };
 
 export async function sendAccountDeletionRequestEmails({
@@ -42,7 +28,7 @@ export async function sendAccountDeletionRequestEmails({
   details: string;
   scheduledDeletionAt: Date;
 }) {
-  const transporter = getTransporter();
+  const resend = getResend();
   const from = getFromAddress();
 
   const internalSubject = "Nouvelle demande de suppression de compte";
@@ -65,17 +51,29 @@ Si vous souhaitez annuler cette demande, veuillez répondre à cet e-mail ou con
 Cordialement,
 OchoApp`;
 
-  await transporter.sendMail({
+  const { error: internalEmailError } = await resend.emails.send({
     from,
-    to: CONTACT_EMAILS.join(", "),
+    to: CONTACT_EMAILS,
     subject: internalSubject,
     text: internalText,
   });
 
-  await transporter.sendMail({
+  if (internalEmailError) {
+    throw new Error(
+      `Resend failed to send the account deletion notification: ${internalEmailError.message}`,
+    );
+  }
+
+  const { error: confirmationEmailError } = await resend.emails.send({
     from,
     to: email,
     subject: confirmationSubject,
     text: confirmationText,
   });
+
+  if (confirmationEmailError) {
+    throw new Error(
+      `Resend failed to send the account deletion confirmation: ${confirmationEmailError.message}`,
+    );
+  }
 }

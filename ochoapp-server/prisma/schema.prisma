@@ -25,6 +25,11 @@ enum MessagingPrivacy {
   NO_ONE
 }
 
+enum ShareContentType {
+  POST
+  PROFILE
+}
+
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -38,9 +43,10 @@ model User {
   avatarUrl    String?
   bio          String?
 
-  profileVisibility Visibility       @default(PUBLIC)
-  messagePrivacy    MessagingPrivacy @default(FOLLOWERS)
-  showOnlineStatus  Boolean          @default(true)
+  profileVisibility      Visibility       @default(PUBLIC)
+  messagePrivacy         MessagingPrivacy @default(FOLLOWERS)
+  showOnlineStatus       Boolean          @default(true)
+  onlineStatusVisibility MessagingPrivacy @default(EVERYONE)
 
   session              Session[]
   following            Follow[]       @relation("Following")
@@ -56,6 +62,8 @@ model User {
   comments             Comment[]
   commentLikes         CommentLike[]
   bookmarks            Bookmark[]
+  issuedShares         Share[]        @relation("ShareIssuer")
+  profileShares        Share[]        @relation("SharedProfile")
   receivedNotification Notification[] @relation("Recipient")
   issuedNotification   Notification[] @relation("Issuer")
 
@@ -382,6 +390,7 @@ model Post {
   likes               Like[]
   comments            Comment[]
   bookmarks           Bookmark[]
+  shares              Share[]
   linkedNotifications Notification[]
   visibility          Visibility     @default(PUBLIC)
   commentPolicy       CommentPolicy  @default(EVERYONE)
@@ -392,6 +401,24 @@ model Post {
   relevance      PostUserScore[]
 
   @@map("posts")
+}
+
+model Share {
+  id          String           @id @default(cuid())
+  contentType ShareContentType
+  userId      String?
+  user        User?            @relation("ShareIssuer", fields: [userId], references: [id], onDelete: Cascade)
+  postId      String?
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  profileId   String?
+  profile     User?            @relation("SharedProfile", fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@index([contentType, postId, createdAt])
+  @@index([contentType, profileId, createdAt])
+  @@unique([userId, postId])
+  @@unique([userId, profileId])
+  @@map("shares")
 }
 
 model PostUserScore {

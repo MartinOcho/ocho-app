@@ -9,6 +9,7 @@ import {
 } from "./types";
 import { checkVerification, getCurrentUser } from "./auth";
 import { updateEmailSchema, updatePrivacySchema } from "./validation";
+import { sendDataExportEmail } from "./email";
 import { Prisma } from "@prisma/client";
 
 export async function getUserProfile(req: Request, res: Response) {
@@ -650,6 +651,7 @@ export async function getUserSettings(req: Request, res: Response) {
         email: true,
         birthday: true,
         lastUsernameChange: true,
+        onlineStatusVisibility: true,
       },
     });
 
@@ -676,7 +678,11 @@ export async function getUserSettings(req: Request, res: Response) {
       privacy: {
         PROFILE_VISIBILITY: user.profileVisibility,
         MESSAGE_PRIVACY: user.messagePrivacy,
-        ONLINE_STATUS_VISIBILITY: user.showOnlineStatus ? "EVERYONE" : "NO_ONE",
+        ONLINE_STATUS_VISIBILITY:
+          user.onlineStatusVisibility === "NO_ONE"
+            ? "NOBODY"
+            : user.onlineStatusVisibility ||
+              (user.showOnlineStatus ? "EVERYONE" : "NOBODY"),
       },
     };
 
@@ -726,9 +732,18 @@ export async function updateUserPrivacy(req: Request, res: Response) {
       case "MESSAGE_PRIVACY":
         updateData.messagePrivacy = value;
         break;
-      case "ONLINE_STATUS_VISIBILITY":
-        updateData.showOnlineStatus = value === "EVERYONE" || value === "true";
+      case "ONLINE_STATUS_VISIBILITY": {
+        const rawVal = value as string;
+        const mappedValue =
+          rawVal === "NOBODY" || rawVal === "NO_ONE" || rawVal === "false"
+            ? "NO_ONE"
+            : rawVal === "FOLLOWERS"
+              ? "FOLLOWERS"
+              : "EVERYONE";
+        updateData.onlineStatusVisibility = mappedValue;
+        updateData.showOnlineStatus = mappedValue !== "NO_ONE";
         break;
+      }
     }
 
     await prisma.user.update({
@@ -738,9 +753,9 @@ export async function updateUserPrivacy(req: Request, res: Response) {
 
     const normalizedValue =
       type === "ONLINE_STATUS_VISIBILITY"
-        ? updateData.showOnlineStatus
-          ? "EVERYONE"
-          : "NO_ONE"
+        ? updateData.onlineStatusVisibility === "NO_ONE"
+          ? "NOBODY"
+          : updateData.onlineStatusVisibility
         : value;
 
     return res.json({
@@ -863,9 +878,9 @@ export async function updateUsername(req: Request, res: Response) {
       });
     }
 
-    // Vérifier si le nom d'utilisateur est déjà pris
-    const existingUser = await prisma.user.findUnique({
-      where: { username },
+    // Vérifier si le nom d'utilisateur est déjà pris (insensible à la casse)
+    const existingUser = await prisma.user.findFirst({
+      where: { username: { equals: username, mode: "insensitive" } },
     });
 
     if (existingUser && existingUser.id !== loggedUser.id) {
@@ -1062,9 +1077,24 @@ export async function exportUserData(req: Request, res: Response) {
       exportDate: new Date().toISOString(),
     };
 
+    if (!userData.email) {
+      return res.json({
+        success: false,
+        message: "Aucune adresse email associée à votre compte.",
+        name: "missing_email",
+      });
+    }
+
+    await sendDataExportEmail({
+      to: userData.email,
+      username: userData.username,
+      displayName: userData.displayName,
+      exportData,
+    });
+
     return res.json({
       success: true,
-      message: "Data exported successfully",
+      message: `Vos données ont été envoyées à ${userData.email}`,
       data: exportData,
     });
   } catch (error: unknown) {
