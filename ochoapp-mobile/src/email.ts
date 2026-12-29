@@ -69,7 +69,7 @@ export async function sendDataExportEmail({
           <tr>
             <td style="background-color:#fafafa;padding:18px 32px;border-top:1px solid #e4e4e7;text-align:center;">
               <p style="margin:0;font-size:12px;color:#71717a;">
-                © ${new Date().getFullYear()} OchoApp — <a href="mailto:contact@ochokom.com" style="color:#2563eb;text-decoration:none;">contact@ochokom.com</a>
+                © ${new Date().getFullYear()} OchoApp - <a href="mailto:contact@ochokom.com" style="color:#2563eb;text-decoration:none;">contact@ochokom.com</a>
               </p>
             </td>
           </tr>

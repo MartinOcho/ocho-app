@@ -1253,7 +1253,7 @@ function SendingMessage({
                     key={att.id}
                     className="bg-muted/20 h-16 w-16 overflow-hidden rounded-md"
                   >
-                    {/* Ne pas présumer trop sur les propriétés exactes — tenter d'afficher une image si disponible */}
+                    {/* Ne pas présumer trop sur les propriétés exactes - tenter d'afficher une image si disponible */}
                     {att.url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

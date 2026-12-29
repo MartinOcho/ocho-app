@@ -129,8 +129,6 @@ export default function DeleteAccountRequestForm() {
         <ul className="mt-3 space-y-2">
           {[
             "contact@ochokom.com",
-            "martin@ochokom.com",
-            "noreply@ochokom.com",
           ].map((emailAddress) => (
             <li key={emailAddress}>
               <a href={`mailto:${emailAddress}`} className="text-primary underline">

@@ -2,7 +2,6 @@ import { Resend } from "resend";
 
 const CONTACT_EMAILS = [
   "contact@ochokom.com",
-  "martin@ochokom.com",
 ];
 
 const getResend = () => {
