@@ -1111,6 +1111,7 @@ export async function getMessageDeliveries(req: Request, res: Response) {
       select: {
         deliveries: {
           select: {
+            deliveredAt: true,
             user: {
               select: {
                 id: true,
@@ -1132,7 +1133,11 @@ export async function getMessageDeliveries(req: Request, res: Response) {
       });
     }
 
-    const deliveries = messageData.deliveries.map((delivery) => delivery.user);
+    const deliveries = messageData.deliveries.map((delivery) => ({
+      ...delivery.user,
+      deliveredAt: delivery.deliveredAt,
+      readAt: null,
+    }));
 
     const data = {
       deliveries,
@@ -1265,6 +1270,7 @@ export async function getMessageReads(req: Request, res: Response) {
       select: {
         reads: {
           select: {
+            readAt: true,
             user: {
               select: {
                 id: true,
@@ -1286,7 +1292,11 @@ export async function getMessageReads(req: Request, res: Response) {
       });
     }
 
-    const reads = messageData.reads.map((read) => read.user);
+    const reads = messageData.reads.map((read) => ({
+      ...read.user,
+      deliveredAt: null,
+      readAt: read.readAt,
+    }));
 
     const data = {
       reads,

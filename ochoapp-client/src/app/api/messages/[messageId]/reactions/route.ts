@@ -40,7 +40,7 @@ export async function GET(
       return Response.json({ error: "Message non trouvé" }, { status: 404 });
     }
 
-    const reactions: ReactionData[] = message.reactions;
+    const reactions: RawReactionData[] = message.reactions;
 
     const groupedMap = new Map<
       string,
@@ -83,3 +83,7 @@ export async function GET(
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+type RawReactionData = Omit<ReactionData, "user"> & {
+  user: Omit<ReactionData["user"], "reactedAt">;
+};
+

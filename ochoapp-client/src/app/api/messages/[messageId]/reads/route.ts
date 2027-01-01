@@ -19,6 +19,7 @@ export async function GET(
       select: {
         reads: {
           select: {
+            readAt: true,
             user: {
               select: {
                 id: true,
@@ -36,7 +37,11 @@ export async function GET(
       return Response.json({ error: "Message non trouvé" }, { status: 404 });
     }
 
-    const reads = message.reads.map((read) => read.user);
+    const reads = message.reads.map((read) => ({
+      ...read.user,
+      deliveredAt: null,
+      readAt: read.readAt,
+    }));
 
     const data: ReadInfo = {
       reads,

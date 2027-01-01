@@ -342,6 +342,7 @@ export async function getMessageReads(messageId: string) {
     select: {
       reads: {
         select: {
+          readAt: true,
           user: {
             select: {
               id: true,
@@ -356,7 +357,11 @@ export async function getMessageReads(messageId: string) {
   });
 
   if (!message) return [];
-  return message.reads.map((read) => read.user);
+  return message.reads.map((read) => ({
+    ...read.user,
+    deliveredAt: null,
+    readAt: read.readAt,
+  }));
 }
 
 export async function getMessageDeliveries(messageId: string) {
@@ -365,6 +370,7 @@ export async function getMessageDeliveries(messageId: string) {
     select: {
       deliveries: {
         select: {
+          deliveredAt: true,
           user: {
             select: {
               id: true,
@@ -379,7 +385,11 @@ export async function getMessageDeliveries(messageId: string) {
   });
 
   if (!message) return [];
-  return message.deliveries.map((delivery) => delivery.user);
+  return message.deliveries.map((delivery) => ({
+    ...delivery.user,
+    deliveredAt: delivery.deliveredAt,
+    readAt: null,
+  }));
 }
 
 export async function getFormattedRooms(

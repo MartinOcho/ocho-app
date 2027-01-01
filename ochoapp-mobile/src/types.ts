@@ -906,6 +906,7 @@ export interface ReactionData {
     displayName: string;
     username: string;
     avatarUrl: string | null;
+    reactedAt: Date;
   };
   content: string;
   createdAt: Date;
@@ -927,6 +928,8 @@ export interface ReadUser {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  deliveredAt: Date | null;
+  readAt?: Date | null;
 }
 export interface ReadInfo {
   reads: ReadUser[];

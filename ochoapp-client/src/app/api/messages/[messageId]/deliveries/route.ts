@@ -19,6 +19,7 @@ export async function GET(
       select: {
         deliveries: {
           select: {
+            deliveredAt: true,
             user: {
               select: {
                 id: true,
@@ -36,7 +37,11 @@ export async function GET(
       return Response.json({ error: "Message non trouvé" }, { status: 404 });
     }
 
-    const deliveries = message.deliveries.map((delivery) => delivery.user);
+    const deliveries = message.deliveries.map((delivery) => ({
+      ...delivery.user,
+      deliveredAt: delivery.deliveredAt,
+      readAt: null,
+    }));
 
     const data: DeliveryInfo = {
       deliveries,
